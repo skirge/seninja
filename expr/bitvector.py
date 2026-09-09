@@ -340,13 +340,36 @@ class BVExpr(BV):
         return BVExpr(self.size + n, z3.ZeroExt(n, self.z3obj), self.interval.ZeroExt(n))
 
     def ByteSwap(self):
-        width = self.size # * 8
-        assert width % 8 == 0
+        nbits = self.size
+        #print(f"BVS ByteSwap: nbits = {nbits}, value = 0x{self.value:x}")
 
-        return self.Concat(*[
-            self.Extract(i + 7, i)
-            for i in range(0, width, 8)
-        ])
+        if nbits % 8 != 0:
+            raise ValueError(
+                "bswap: input must have a whole number of bytes (size % 8 == 0)"
+            )
+
+        nbytes = nbits // 8
+
+        # Extract bytes from least significant to most significant.
+        bytes_parts = [
+            self.Extract(i * 8 + 7, i * 8)
+            for i in range(nbytes)
+        ]
+
+        #print(
+        #    f"BVS ByteSwap: bytes_parts = "
+        #    f"{[f'0x{part.value:02x}' for part in bytes_parts]}"
+        #)
+
+        for part in bytes_parts:
+            if 'result' in locals():
+                result = result.Concat(part)
+            else:
+                result = part
+
+        #print(f"BVS ByteSwap: result = 0x{result.value:x}")
+        return result
+
 
 
 class BVS(BVExpr):
@@ -762,17 +785,14 @@ class BVV(BV):
             return BVV(new & self._mask, self.size)
         return BVExpr(self.size, z3.RotateRight(self.z3obj, other.z3obj), self.interval.RotateRight(other.interval))
 
-    def Concat(self, *others: BV):
-        new_value = self.value
-        new_size = self.size
-        for other in others:
-            if isinstance(other, BVV):
-                new_value = (new_value << other.size) + other.value
-                new_size += other.size
-            else:
-                return BVExpr(new_size + other.size, z3.Concat(self.z3obj, other.z3obj), self.interval.Concat(other.interval))
-        new_mask = 2**new_size-1
-        return BVV(new_value & new_mask, new_size)
+    def Concat(self, other: BV):
+        if isinstance(other, BVV):
+            new_value = (self.value << other.size) + other.value
+            new_size = self.size + other.size
+            new_mask = 2**new_size-1
+            return BVV(new_value & new_mask, new_size)
+        return BVExpr(self.size + other.size, z3.Concat(self.z3obj, other.z3obj), self.interval.Concat(other.interval))
+
 
     def Extract(self, high: int, low: int):
         assert high >= low
@@ -794,8 +814,32 @@ class BVV(BV):
         return BVV(self.value, self.size + n)
 
     def ByteSwap(self):
-        width = self.size
-        return self.Concat(*[
-                    self.Extract(i + 7, i)
-                    for i in range(0, width, 8)
-                ])
+        nbits = self.size
+        #print(f"BVV ByteSwap: nbits = {nbits}, value = 0x{self.value:x}")
+
+        if nbits % 8 != 0:
+            raise ValueError(
+                "bswap: input must have a whole number of bytes (size % 8 == 0)"
+            )
+
+        nbytes = nbits // 8
+
+        # Extract bytes from least significant to most significant.
+        bytes_parts = [
+            self.Extract(i * 8 + 7, i * 8)
+            for i in range(nbytes)
+        ]
+
+        #print(
+        #    f"BVV ByteSwap: bytes_parts = "
+        #    f"{[f'0x{part.value:02x}' for part in bytes_parts]}"
+        #)
+
+        for part in bytes_parts:
+            if 'result' in locals():
+                result = result.Concat(part)
+            else:
+                result = part
+
+        #print(f"BVV ByteSwap: result = 0x{result.value:x}")
+        return result
