@@ -7,6 +7,7 @@ class MacOS(OsFileHandler):
         super().__init__()
         self.stdin_fd = self.open("__stdin", "r--")
         self.stdout_fd = self.open("__stdout", "-w-")
+        self.stderr_fd = self.open("__stderr", "-w-")
 
     def get_syscall_by_number(self, n):
         raise NotImplementedError
@@ -32,6 +33,9 @@ class MacOS(OsFileHandler):
     def copy(self):
         res = MacOS()
         super().copy_to(res)
+        res.stdin_fd = self.stdin_fd
+        res.stdout_fd = self.stdout_fd
+        res.stderr_fd = self.stderr_fd
         return res
 
     def merge(self, other, merge_condition: Bool):

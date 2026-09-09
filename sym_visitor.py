@@ -1,6 +1,6 @@
 from binaryninja import RegisterValueType
 from binaryninja.lowlevelil import ILRegister
-from .models.function_models import library_functions
+from .models.function_models import resolve_library_function
 from .utility.expr_wrap_util import symbolic
 from .utility.exceptions import (
     UnimplementedInstruction, DivByZero, NoDestination,
@@ -69,6 +69,13 @@ class SymbolicVisitor(BNILVisitor):
     def visit_LLIL_CONST_PTR(self, expr,level):
         return BVV(expr.constant, self.executor.arch.bits())
 
+    # temp registers like in   17 @ 0044bd75  temp0.q = divu.dp.q(rdx:rax, temp2.q) don't have RegisterInfo
+    def get_dest_info_size(self, expr):
+        if expr.dest.temp:
+            return expr.src.size
+        else:
+            return expr.dest.info.size
+        
     def visit_LLIL_SET_REG(self, expr,level):
         dest = expr.dest.name
         src = self.visit(expr.src,level+1)
@@ -76,32 +83,32 @@ class SymbolicVisitor(BNILVisitor):
         if isinstance(src, Bool):
             src = ITE(
                 src,
-                BVV(1, 1).ZeroExt(expr.dest.info.size*8-1),
-                BVV(0, 1).ZeroExt(expr.dest.info.size*8-1)
+                BVV(1, 1).ZeroExt(self.get_dest_info_size(expr)*8-1),
+                BVV(0, 1).ZeroExt(self.get_dest_info_size(expr)*8-1)
             )
         if src.size == 1:
             src = src.ZeroExt(8)
 
         dest, src = self.executor.arch.normalize_reg_write(
-            dest, src, expr.dest.info.size
+            dest, src, self.get_dest_info_size(expr)
         )
         if dest is None:
             return True
 
         setattr(self.executor.state.regs, dest, src)
-        log.log_debug(f"{' '*level}>LLIL_SET_REG:{dest}={src}")
+        logger.log_debug(f"{' '*level}>LLIL_SET_REG:{dest}={src}")
         return True
 
     def visit_LLIL_REG(self, expr,level):
         src = expr.src
         v = getattr(self.executor.state.regs, src.name)
-        log.log_debug(f"{' '*level}>LLIL_REG:{src.name}={v}")
+        logger.log_debug(f"{' '*level}>LLIL_REG:{src.name}={v}")
         return v
 
     def visit_LLIL_REG_SPLIT(self, expr,level):
         lo = getattr(self.executor.state.regs, expr.lo.name)
         hi = getattr(self.executor.state.regs, expr.hi.name)
-        log.log_debug(f"{' '*level}>LLIL_REG_SPLIT:lo={lo},hi={hi}")
+        logger.log_debug(f"{' '*level}>LLIL_REG_SPLIT:lo={lo},hi={hi}")
         return hi.Concat(lo)
 
     def visit_LLIL_SET_REG_SPLIT(self, expr,level):
@@ -125,7 +132,7 @@ class SymbolicVisitor(BNILVisitor):
         else:
             res = ITE(src == 0, BVV(0, 1), BVV(1, 1))
         self.executor.state.regs.flags[dest] = res
-        log.log_debug(f"{' '*level}>LLIL_SET_FLAG:{dest}={res}")
+        logger.log_debug(f"{' '*level}>LLIL_SET_FLAG:{dest}={res}")
         return True
 
     def visit_LLIL_FLAG(self, expr,level):
@@ -236,7 +243,7 @@ class SymbolicVisitor(BNILVisitor):
 
         right = right.ZeroExt(left.size - right.size)
         if check_division_by_zero and self.executor.state.solver.satisfiable(extra_constraints=[right == 0]):
-            print("WARNING: division by zero detected")
+            logger.log_warn("WARNING: division by zero detected")
             errored = self.executor.state.copy(solver_copy_fast=True)
             errored.solver.add_constraints(right == 0)
             self.executor.put_in_errored(
@@ -426,7 +433,7 @@ class SymbolicVisitor(BNILVisitor):
     def visit_LLIL_LOAD(self, expr,level):
         src = self.visit(expr.src,level+1)
         size = expr.size
-        log.log_debug(f"{' '*level}:LLIL_LOAD:src={src}, size={size}")
+        logger.log_debug(f"{' '*level}:LLIL_LOAD:src={src}, size={size}")
         loaded = self.executor.state.mem.load(
             src, size, endness=self.executor.arch.endness())
 
@@ -496,6 +503,13 @@ class SymbolicVisitor(BNILVisitor):
 
         return left >> right.ZeroExt(left.size - right.size)
 
+    def visit_LLIL_BSWAP(self, expr,level):
+        left = self.visit(expr.src,level+1)
+        logger.log_debug(f"LLIL_BSWAP: {left} at {hex(expr.address)}")
+        
+        return left.ByteSwap()
+
+
     def visit_LLIL_INTRINSIC(self, expr, level):
         logger.log_debug(f"LLIL_INTRINSIC:{expr.intrinsic.name} at {hex(expr.address)}")
 
@@ -536,8 +550,10 @@ class SymbolicVisitor(BNILVisitor):
                 # If we are here, it is for sure a library function
                 logger.log_debug(f"got from symbol:{sym}")
                 dest_fun_name = sym.name
-                if dest_fun_name not in library_functions:
+                resolved_name, _ = resolve_library_function(dest_fun_name)
+                if resolved_name is None:
                     raise UnimplementedModel(dest_fun_name, self.executor.ip)
+                dest_fun_name = resolved_name
 
         ret_addr = self.executor.ip + \
             self.executor.bncache.get_instruction_len(self.executor.ip)
@@ -547,9 +563,11 @@ class SymbolicVisitor(BNILVisitor):
             self.executor.state, BVV(ret_addr, self.executor.arch.bits()))
 
         # check if we have an handler
-        if dest_fun_name in library_functions:
+        resolved_name, resolved_handler = resolve_library_function(dest_fun_name)
+        if resolved_handler is not None:
+            dest_fun_name = resolved_name
             logger.log_debug(f"Running {dest_fun_name} builtin handler")
-            res = library_functions[dest_fun_name](
+            res = resolved_handler(
                 self.executor.state, self.executor.view)
             logger.log_debug(f"{dest_fun_name} builtin handler returned {res}")
             try:
@@ -571,12 +589,11 @@ class SymbolicVisitor(BNILVisitor):
         # check if imported
         elif dest.value in self.executor.imported_functions:
             name = self.executor.imported_functions[dest.value]
-            if name[0]=='_':
-                name = name[1:]
-            if name not in library_functions:
+            resolved_name, resolved_handler = resolve_library_function(name)
+            if resolved_handler is None:
                 raise UnimplementedModel(name, self.executor.ip)
 
-            res = library_functions[name](
+            res = resolved_handler(
                 self.executor.state, self.executor.view)
 
             dest_fun = self.executor.bncache.get_function(dest.value)
@@ -633,13 +650,17 @@ class SymbolicVisitor(BNILVisitor):
                 # If we are here, it is for sure a library function
                 logger.log_debug(f"got from symbol:{sym}")
                 dest_fun_name = sym.name
-                if dest_fun_name not in library_functions:
+                resolved_name, _ = resolve_library_function(dest_fun_name)
+                if resolved_name is None:
                     raise UnimplementedModel(dest_fun_name, self.executor.ip)
+                dest_fun_name = resolved_name
 
         # check if we have an handler
-        if dest_fun_name in library_functions:
+        resolved_name, resolved_handler = resolve_library_function(dest_fun_name)
+        if resolved_handler is not None:
+            dest_fun_name = resolved_name
             logger.log_debug(f"Running {dest_fun_name} builtin handler")
-            res = library_functions[dest_fun_name](
+            res = resolved_handler(
                 self.executor.state, self.executor.view)
             logger.log_debug(f"{dest_fun_name} builtin handler returned: {res}")
             calling_convention = "cdecl"
@@ -660,12 +681,11 @@ class SymbolicVisitor(BNILVisitor):
         # check if imported
         if dest.value in self.executor.imported_functions:
             name = self.executor.imported_functions[dest.value]
-            if name[0]=='_':
-                name = name[1:]
-            if name not in library_functions:
+            resolved_name, resolved_handler = resolve_library_function(name)
+            if resolved_handler is None:
                 raise UnimplementedModel(name, self.executor.ip)
 
-            res = library_functions[name](
+            res = resolved_handler(
                 self.executor.state, self.executor.view)
 
             dest_fun = self.executor.bncache.get_function(dest.value)

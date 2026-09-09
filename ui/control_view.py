@@ -9,7 +9,11 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
     QToolBar,
-    QToolButton
+    QToolButton,
+    QHBoxLayout,
+    QComboBox,
+    QPushButton,
+    QLabel,
 )
 
 def load_icon(fname_icon):
@@ -185,22 +189,77 @@ class ControlView(QWidget):
 
         self.layout = QVBoxLayout()
         self.layout.addWidget(self.toolbar)
+
+        self.profileRow = QHBoxLayout()
+        self.profileLabel = QLabel("Profile:")
+        self.profileCombo = QComboBox(self)
+        self.profileApplyBtn = QPushButton("Apply", self)
+        self.profileApplyBtn.clicked.connect(lambda: self.apply_hunting_profile())
+        self.profileStatus = QLabel("Active: N/A", self)
+        self.profileStatus.setStyleSheet("QLabel { color: #888; font-size: 11px; }")
+
+        self.profileRow.addWidget(self.profileLabel)
+        self.profileRow.addWidget(self.profileCombo)
+        self.profileRow.addWidget(self.profileApplyBtn)
+        self.profileRow.addWidget(self.profileStatus)
+        self.profileRow.addStretch(1)
+        self.layout.addLayout(self.profileRow)
+
         self.setLayout(self.layout)
+        self._refresh_profile_controls()
 
     def stateInit(self, arch, state):
-        pass
+        self._refresh_profile_controls()
 
     def stateReset(self):
-        pass
+        self._refresh_profile_controls()
 
     def stateUpdate(self, state):
-        pass
+        self._refresh_profile_controls()
 
     def notifytab(self, newName):
-        pass
+        self._refresh_profile_controls()
 
     def set_uimanager(self, uimanager):
         self._uimanager = uimanager
+        self._refresh_profile_controls()
+
+    def _refresh_profile_controls(self):
+        block = self.profileCombo.blockSignals(True)
+        self.profileCombo.clear()
+
+        if self._uimanager is None:
+            self.profileCombo.setEnabled(False)
+            self.profileApplyBtn.setEnabled(False)
+            self.profileStatus.setText("Active: N/A")
+            self.profileStatus.setStyleSheet("QLabel { color: #888; font-size: 11px; }")
+            self.profileCombo.blockSignals(block)
+            return
+
+        profile_names = self._uimanager.get_hunting_profile_names()
+        self.profileCombo.addItems(profile_names)
+        current_profile = self._uimanager.get_current_hunting_profile()
+        idx = self.profileCombo.findText(current_profile)
+        if idx >= 0:
+            self.profileCombo.setCurrentIndex(idx)
+        self.profileStatus.setText(f"Active: {current_profile}")
+        if current_profile == "Custom":
+            self.profileStatus.setStyleSheet("QLabel { color: #c78300; font-size: 11px; }")
+        else:
+            self.profileStatus.setStyleSheet("QLabel { color: #2b8a3e; font-size: 11px; }")
+
+        self.profileCombo.setEnabled(True)
+        self.profileApplyBtn.setEnabled(True)
+        self.profileCombo.blockSignals(block)
+
+    def apply_hunting_profile(self):
+        if self._uimanager is None:
+            return
+        profile_name = self.profileCombo.currentText()
+        if not profile_name:
+            return
+        self._uimanager.apply_hunting_profile(profile_name)
+        self._refresh_profile_controls()
 
     def set_target(self):
         if self._uimanager:

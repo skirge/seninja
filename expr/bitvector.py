@@ -317,8 +317,11 @@ class BVExpr(BV):
             assert self.size == other.size
         return BVExpr(self.size, z3.RotateRight(self.z3obj, other.z3obj), self.interval.RotateRight(other.interval))
 
-    def Concat(self, other: BV):
-        return BVExpr(self.size + other.size, z3.Concat(self.z3obj, other.z3obj), self.interval.Concat(other.interval))
+    def Concat(self, *others: BV):
+        result = self
+        for other in others:
+            result = BVExpr(result.size + other.size, z3.Concat(result.z3obj, other.z3obj), result.interval.Concat(other.interval))
+        return result
 
     def Extract(self, high: int, low: int):
         assert high >= low
@@ -335,6 +338,15 @@ class BVExpr(BV):
     def ZeroExt(self, n: int):
         assert n >= 0
         return BVExpr(self.size + n, z3.ZeroExt(n, self.z3obj), self.interval.ZeroExt(n))
+
+    def ByteSwap(self):
+        width = self.size # * 8
+        assert width % 8 == 0
+
+        return self.Concat(*[
+            self.Extract(i + 7, i)
+            for i in range(0, width, 8)
+        ])
 
 
 class BVS(BVExpr):
@@ -750,13 +762,17 @@ class BVV(BV):
             return BVV(new & self._mask, self.size)
         return BVExpr(self.size, z3.RotateRight(self.z3obj, other.z3obj), self.interval.RotateRight(other.interval))
 
-    def Concat(self, other: BV):
-        if isinstance(other, BVV):
-            new_value = (self.value << other.size) + other.value
-            new_size = self.size + other.size
-            new_mask = 2**new_size-1
-            return BVV(new_value & new_mask, new_size)
-        return BVExpr(self.size + other.size, z3.Concat(self.z3obj, other.z3obj), self.interval.Concat(other.interval))
+    def Concat(self, *others: BV):
+        new_value = self.value
+        new_size = self.size
+        for other in others:
+            if isinstance(other, BVV):
+                new_value = (new_value << other.size) + other.value
+                new_size += other.size
+            else:
+                return BVExpr(new_size + other.size, z3.Concat(self.z3obj, other.z3obj), self.interval.Concat(other.interval))
+        new_mask = 2**new_size-1
+        return BVV(new_value & new_mask, new_size)
 
     def Extract(self, high: int, low: int):
         assert high >= low
@@ -776,3 +792,10 @@ class BVV(BV):
     def ZeroExt(self, n: int):
         assert n >= 0
         return BVV(self.value, self.size + n)
+
+    def ByteSwap(self):
+        width = self.size
+        return self.Concat(*[
+                    self.Extract(i + 7, i)
+                    for i in range(0, width, 8)
+                ])

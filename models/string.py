@@ -202,3 +202,36 @@ def strncpy_handler(state: State, view):
         i += 1
 
     return dst
+
+def strstr_handler(state: State, view):
+    haystack = get_arg_k(state, 1, state.arch.bits() // 8, view)
+    needle = get_arg_k(state, 2, state.arch.bits() // 8, view)
+
+    if symbolic(haystack) and state.solver.symbolic(haystack):
+        raise ModelError("strstr", "symbolic haystack not supported")
+    if symbolic(needle) and state.solver.symbolic(needle):
+        raise ModelError("strstr", "symbolic needle not supported")
+
+    if symbolic(haystack):
+        haystack = state.solver.evaluate(haystack)
+    if symbolic(needle):
+        needle = state.solver.evaluate(needle)
+
+    max_sym_string = int(state.executor.bncache.get_setting(
+        "models.max_size_symb_string"))
+
+    i = 0
+    haystack_b = state.mem.load(haystack, 1)
+    while True:
+        if not symbolic(haystack_b) or not state.solver.symbolic(haystack_b):
+            haystack_b = state.solver.evaluate(haystack_b) if symbolic(haystack_b) else haystack_b
+            if haystack_b.value == 0:
+                break
+        elif i > max_sym_string:
+            state.solver.add_constraints(haystack_b == 0)
+            break
+
+        i += 1
+        haystack_b = state.mem.load(haystack + i, 1)
+
+    return haystack + i

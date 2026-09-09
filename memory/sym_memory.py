@@ -346,7 +346,7 @@ class Memory(MemoryAbstract):
                             self.state.executor.put_in_errored(
                                 self.state, "write unmapped"
                             )
-                            print("Unmapped write address:%s" % page_address)
+                            logger.log_error("Unmapped write address:%s" % page_address)
                             raise exceptions.UnmappedWrite(self.state.get_ip())
                 self._store(page_address, page_index,
                             value.Extract(8*(i+1)-1, 8*i))
@@ -368,7 +368,7 @@ class Memory(MemoryAbstract):
                     self.state.executor.put_in_errored(
                         self.state, "write unmapped"
                     )
-                    print("Unmapped write address:%s" % page_address)
+                    logger.log_error("Unmapped write address:%s" % page_address)
                     raise exceptions.UnmappedWrite(self.state.get_ip())
             if conditions:
                 check_unmapped = self.state.executor.bncache.get_setting(

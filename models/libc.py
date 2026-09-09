@@ -5,6 +5,7 @@ from ..utility.models_util import get_arg_k
 from ..utility.exceptions import ExitException, ModelError, UnimplementedModel, UnconstrainedIp
 from ..utility.string_util import as_bytes, str_to_bv_list
 from ..memory.sym_memory import InitData
+from ..globals import logger
 import re
 import os
 import ctypes
@@ -174,6 +175,15 @@ def printf_chk_handler(state: State, view):
     data_list, res_n = _printf_common(state, format_str_p, 3, view)
 
     state.os.write(state.os.stdout_fd, data_list)
+    return res_n
+
+def vfprintf_chk_handler(state: State, view):
+    fd = get_arg_k(state, 1, 4, view)
+    flag = get_arg_k(state, 2, 4, view)  # TODO ignored
+    format_str_p = get_arg_k(state, 3, state.arch.bits() // 8, view)
+    data_list, res_n = _printf_common(state, format_str_p, 4, view)
+
+    state.os.write(fd, data_list)
     return res_n
 
 def putchar_handler(state: State, view):
@@ -506,11 +516,11 @@ buff_fd = None
 def streamBuffSeek_handler(state: State, view):
     global buff_fd
     if buff_fd is None:
-        print("Opening buffer")
+        logger.log_debug("Opening buffer")
         streamBuffCreate_handler(state, view)
     offset = get_arg_k(state, 2, state.arch.bits(),  view)
     whence = get_arg_k(state, 3, 4, view)
-    print(f"streamBuffSeek_handler:offset={offset}, whence={whence}")
+    logger.log_debug(f"streamBuffSeek_handler:offset={offset}, whence={whence}")
 
     if symbolic(offset):
         actual_offset = state.solver.max(offset)
@@ -523,29 +533,29 @@ def streamBuffSeek_handler(state: State, view):
 def streamBuffPos_handler(state: State, view):
     global buff_fd
     if buff_fd is None:
-        print("Opening buffer")
+        logger.log_debug("Opening buffer")
         streamBuffCreate_handler(state, view)
-    print(f"streamBuffPos_handler:")
+    logger.log_debug(f"streamBuffPos_handler:")
     res = state.os.ftell(buff_fd)
     return BVV(res, 32)
 
 def streamBuffLen_handler(state: State, view):
     global buff_fd
     if buff_fd is None:
-        print("Opening buffer")
+        logger.log_debug("Opening buffer")
         streamBuffCreate_handler(state, view)
-    print(f"streamBuffLen:")
+    logger.log_debug(f"streamBuffLen_handler:")
     res = state.os.file_size(buff_fd)
     return BVV(res, 32)
 
 def streamBuffGet_handler(state: State, view):
     global buff_fd
     if buff_fd is None:
-        print("Opening buffer")
+        logger.log_debug("Opening buffer")
         streamBuffCreate_handler(state, view)
     s_p = get_arg_k(state, 2, state.arch.bits() // 8, view)
     size = get_arg_k(state, 3, 4, view)
-    print(f"streamBuffGet_handler:s_p={s_p}, size={size}")
+    logger.log_debug(f"streamBuffGet_handler:s_p={s_p}, size={size}")
     if symbolic(size):
         actual_size = state.solver.max(size)
         max_size = state.executor.bncache.get_setting(
@@ -571,13 +581,13 @@ def streamBuffGet_handler(state: State, view):
 
 def streamBuffCreate_handler(state: State, view):
     global buff_fd
-    print("streamBuffCreate_handler")
+    logger.log_debug("streamBuffCreate_handler")
     buff_fd = state.os.open("buffer", "r--")
     return BVV(buff_fd, 32)
 
 def streamBuffRelease_handler(state: State, view):
     global buff_fd
-    print("streamBuffRelease_handler")
+    logger.log_debug("streamBuffRelease_handler")
     state.os.close(buff_fd)
     return BVV(0, 32)
 

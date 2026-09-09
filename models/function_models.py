@@ -26,11 +26,10 @@ library_functions = {
     'HNDL_STREAM_GetLength' : models_libc.streamBuffLen_handler,
     'LOG_error':        models_libc.log_error_handler,
     'free':           models_libc.free_handler,
-    '_free':           models_libc.free_handler,
-    '_stack_chk_fail': models_libc.stack_chk_fail_handler,
     'stack_chk_fail': models_libc.stack_chk_fail_handler,
     'printf':           models_libc.printf_handler,
     '__printf_chk':     models_libc.printf_chk_handler,
+    'vfprintf_chk':     models_libc.vfprintf_chk_handler,
     'scanf':            models_libc.scanf_handler,
     '__isoc99_scanf':   models_libc.scanf_handler,
     'sscanf':           models_libc.sscanf_handler,
@@ -43,6 +42,7 @@ library_functions = {
     'strlen':           models_string.strlen_handler,
     'strcpy':           models_string.strcpy_handler,
     'strncpy':          models_string.strncpy_handler,
+    'strstr':           models_string.strstr_handler,
     'isxdigit':         models_libc.isxdigit_handler,
     'atoi':             models_libc.atoi_handler,
     'atol':             models_libc.atol_handler,
@@ -58,10 +58,6 @@ library_functions = {
     'stat':             models_unistd.stat_handler,
     '__xstat':          models_unistd.xstat_handler,
     'exit':             models_libc.exit_handler,
-
-    # exploit dev: report stack overflow on canary check failure
-    '_stack_chk_fail':  models_libc.stack_chk_fail_handler,
-    '__stack_chk_fail': models_libc.stack_chk_fail_handler,
 
     # Antidebug
     'ptrace':           models_libc.ptrace_handler,
@@ -81,3 +77,47 @@ library_functions = {
     # Print::println(char*)
     '_ZN5Print7printlnEPKc': models_teensy.println_handler
 }
+
+
+def _normalized_name_candidates(name):
+    if not name:
+        return []
+
+    candidates = []
+
+    def _add(v):
+        if v and v not in candidates:
+            candidates.append(v)
+
+    base = str(name)
+    _add(base)
+
+    # Common import/symbol decorations
+    stripped = base
+    for prefix in ("__imp_", "imp_", "__GI_","__wrap_", "__libc_"):
+        if stripped.startswith(prefix):
+            stripped = stripped[len(prefix):]
+            _add(stripped)
+
+    # Repeated leading underscores are common in many ABIs/toolchains.
+    no_us = stripped
+    while no_us.startswith("_"):
+        no_us = no_us[1:]
+        _add(no_us)
+
+    # PLT / versioned symbol variants: foo@plt, foo@@GLIBC_2.2.5, foo@GLIBC_2.2.5
+    for c in list(candidates):
+        if "@" in c:
+            _add(c.split("@", 1)[0])
+        if c.endswith(".plt"):
+            _add(c[:-4])
+
+    return candidates
+
+
+def resolve_library_function(name):
+    for candidate in _normalized_name_candidates(name):
+        handler = library_functions.get(candidate)
+        if handler is not None:
+            return candidate, handler
+    return None, None

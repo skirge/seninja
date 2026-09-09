@@ -1,4 +1,5 @@
 import os
+from ..globals import logger
 
 from ..utility.string_util import str_to_bv_list
 from ..expr import BV, BVV
@@ -30,9 +31,9 @@ class SymFile(object):
                     while (byte:=f.read(1)):
                         self.write([BVV(int.from_bytes(byte),8)])
                     self.seek(0)
-                    print(f"[+] template file = {template} read into filename = {filename}, size={size}")
+                    logger.log_debug(f"[+] template file = {template} read into filename = {filename}, size={size}")
             else:
-                print(f"[-] file {template} is empty!")
+                logger.log_warn(f"[-] file {template} is empty!")
 
     def __str__(self):
         return "<SymFile %s, size: %s>" % (self.filename, self.file_size)

@@ -1,6 +1,6 @@
 from ..memory.sym_file import SymFile
 from .os_abstract import Os
-
+from ..globals import logger
 
 class FileSession(object):
     def __init__(self, fd, symfile, mode):
@@ -53,7 +53,7 @@ class OsFileHandler(Os):
         self.filesystem = {}       # filename to symfile object
 
     def open(self, filename, mode, size=4096, template=None):
-        # print(f"open for filename={filename}, mode={mode}")
+        logger.log_debug(f"open for filename={filename}, mode={mode}")
         if filename in self.filesystem:
             symfile = self.filesystem[filename]
         else:
@@ -67,50 +67,50 @@ class OsFileHandler(Os):
         self.descriptors_map[fd] = file_session
 
         self.next_descriptor += 1
-        # print(f"open:returned fd={fd}")
+        logger.log_debug(f"open:returned fd={fd}")
         return fd
 
     def is_open(self, fd):
-        print(f"is_open for fd={fd}")
+        logger.log_debug(f"is_open for fd={fd}")
         return fd in self.descriptors_map
 
     def seek(self, fd: int, idx: int):
-        print(f"seek for fd={fd}, offset={idx}")
+        logger.log_debug(f"seek for fd={fd}, offset={idx}")
         assert fd in self.descriptors_map
 
         session = self.descriptors_map[fd]
         session.seek(idx)
 
     def ftell(self, fd: int):
-        print(f"ftell for fd={fd}")
+        logger.log_debug(f"ftell for fd={fd}")
         assert fd in self.descriptors_map
 
         session = self.descriptors_map[fd]
         return session.ftell()
 
     def file_size(self, fd: int):
-        print(f"file_size for fd={fd}")
+        logger.log_debug(f"file_size for fd={fd}")
         assert fd in self.descriptors_map
 
         session = self.descriptors_map[fd]
         return session.file_size()
 
     def read(self, fd: int, size: int) -> tuple[int, list]:
-        #print(f"read for fd={fd}, size={size}")
+        logger.log_debug(f"read for fd={fd}, size={size}")
         assert fd in self.descriptors_map
 
         session = self.descriptors_map[fd]
         return session.read(size)
 
     def write(self, fd: int, data: list):
-        #print(f"write for fd={fd}, data={data}")
+        logger.log_debug(f"write for fd={fd}, data={data}")
         assert fd in self.descriptors_map
 
         session = self.descriptors_map[fd]
         return session.write(data)
 
     def close(self, fd: int):
-        print(f"close for fd={fd}")
+        logger.log_debug(f"close for fd={fd}")
         assert fd in self.descriptors_map
         del self.descriptors_map[fd]
 

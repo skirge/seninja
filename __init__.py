@@ -41,6 +41,11 @@ PluginCommand.register(
     "Setup argv for the current function",
     lambda bv: uimanager_registry.get_or_create(bv.file.session_id).launch_argv_dialog() if bv.file else None
 )
+PluginCommand.register(
+    "SENinja\\Export setup snippet",
+    "Generate and copy a Python snippet that restores current SENinja setup",
+    lambda bv: uimanager_registry.get_or_create(bv.file.session_id).export_session_setup_snippet() if bv.file else None
+)
 PluginCommand.register_for_address(
     "SENinja\\Select state",
     "Select the state at the current address",

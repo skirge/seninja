@@ -20,6 +20,7 @@ from ..utility.expr_wrap_util import symbolic, split_bv_in_list
 from ..utility import exceptions
 from ..expr.bitvector import BVS, BVV
 from .qmemview import QMemView
+from ..globals import logger
 
 gMemPerTab = {}
 
@@ -252,7 +253,7 @@ class MemoryView(QWidget):
 
     def on_customContextMenuRequested(self):
         if self.data.current_state is None:
-            print("Cannot invoke menu without state")
+            logger.log_error("Cannot invoke menu without state")
             return
         menu = QMenu(self)
 

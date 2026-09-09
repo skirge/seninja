@@ -11,6 +11,7 @@ class Linux(OsFileHandler):
         super().__init__()
         self.stdin_fd = self.open("__stdin",  "r--", size=0, template = None)
         self.stdout_fd = self.open("__stdout", "-w-", size=0, template = None)
+        self.stderr_fd = self.open("__stderr", "-w-", size=0, template = None)
 
     def get_syscall_by_number(self, n: int):
         if n not in self.SYSCALL_TABLE:
@@ -39,7 +40,7 @@ class Linux(OsFileHandler):
         super().copy_to(other)
         other.stdin_fd = self.stdin_fd
         other.stdout_fd = self.stdout_fd
-
+        other.stderr_fd = self.stderr_fd
 
 class Linuxi386(Linux):
     SYSCALL_TABLE = {
@@ -158,4 +159,27 @@ class LinuxRiscV(Linux):
 
     def merge(self, other, merge_condition: Bool):
         assert isinstance(other, LinuxRiscV)
+        pass  # TODO implement this
+
+class LinuxMIPS(Linux):
+
+    SYSCALL_TABLE = {
+        63: models.read_handler,   # sys_read
+        64: models.write_handler,  # sys_write
+    }
+
+    def get_syscall_abi(self, view, arch):
+        return RegSyscallAbi(
+            "v0",
+            ["a0", "a1", "a2", "a3"],
+            "v0",
+        )
+
+    def copy(self):
+        res = LinuxMIPS()
+        super().copy_to(res)
+        return res
+
+    def merge(self, other, merge_condition: Bool):
+        assert isinstance(other, LinuxMIPS)
         pass  # TODO implement this

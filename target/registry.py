@@ -26,6 +26,7 @@ def _load_builtins():
     from ..arch.arch_arm32 import Arm32Arch
     from ..arch.arch_aarch64 import AArch64Arch
     from ..arch.arch_riscv import RiscVArch
+    from ..arch.arch_mips import MIPSVArch
     from ..os_models.linux import (
         Linuxi386,
         Linuxia64,
@@ -47,6 +48,13 @@ def _load_builtins():
     register_arch_adapter("riscv64", RiscVArch)
     register_arch_adapter("rv32gc", RiscVArch)
     register_arch_adapter("rv64gc", RiscVArch)
+    register_arch_adapter("mips", MIPSVArch)
+    register_arch_adapter("mipsel", MIPSVArch)
+    register_arch_adapter("mips16el", MIPSVArch)
+    register_arch_adapter("nanomips", MIPSVArch)
+    register_arch_adapter("mipsel32", MIPSVArch)
+    register_arch_adapter("mips64", MIPSVArch)
+    register_arch_adapter("mips64el", MIPSVArch)
 
     register_os_model("linux-x86", Linuxi386)
     register_os_model("linux-x86_64", Linuxia64)

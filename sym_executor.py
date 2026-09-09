@@ -390,7 +390,7 @@ class SymbolicExecutor(object):
                 self.ips = { self.ip : 0 }
             # Arbitrary number, hardcoded for now
             if self.ips[self.ip] > 5000:
-                log.log_error(f"Stuck in a loop @ {hex(self.ip)}")
+                logger.log_error(f"Stuck in a loop @ {hex(self.ip)}")
                 self.ips[self.ip] = 0
             self._wasjmp = False
 

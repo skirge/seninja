@@ -1,6 +1,8 @@
 import threading
 import time
 import sys
+import json
+from binaryninja import Settings
 
 from binaryninja.interaction import get_choice_input
 from binaryninja import (
@@ -34,6 +36,40 @@ class UIManager(object):
     DEFERRED_STATE_COLOR = enums.HighlightStandardColor.RedHighlightColor
     ERRORED_STATE_COLOR = enums.HighlightStandardColor.BlackHighlightColor
     HIGHLIGHTED_HISTORY_COLOR = enums.HighlightStandardColor.YellowHighlightColor
+    HUNTING_PROFILE_SETTINGS = [
+        "memory.symb_address_mode",
+        "memory.limit_pages_limit",
+        "check_division_by_zero",
+        "save_unsat",
+        "single_llil_step",
+        "exploration_timeout",
+    ]
+    HUNTING_PROFILES = {
+        "Fast triage (speed-first)": {
+            "memory.symb_address_mode": "concretization",
+            "memory.limit_pages_limit": "3",
+            "check_division_by_zero": "false",
+            "save_unsat": "false",
+            "single_llil_step": "false",
+            "exploration_timeout": "30",
+        },
+        "Memory-corruption focus": {
+            "memory.symb_address_mode": "limit_pages",
+            "memory.limit_pages_limit": "8",
+            "check_division_by_zero": "true",
+            "save_unsat": "true",
+            "single_llil_step": "true",
+            "exploration_timeout": "0",
+        },
+        "Parser/input-validation focus": {
+            "memory.symb_address_mode": "fully_symbolic",
+            "memory.limit_pages_limit": "4",
+            "check_division_by_zero": "true",
+            "save_unsat": "true",
+            "single_llil_step": "false",
+            "exploration_timeout": "120",
+        },
+    }
 
     def get_target_tt(self, bv):
         if self._target_tag_type is not None:
@@ -593,3 +629,155 @@ class UIManager(object):
         d = GetArgvDialog(self.executor.state)
         d.exec_()
         widget.updateStateSignal.emit(self.executor.state)
+
+    def _detect_hunting_profile(self, settings_map):
+        for profile_name, profile_settings in UIManager.HUNTING_PROFILES.items():
+            if all(settings_map.get(k) == v for k, v in profile_settings.items()):
+                return profile_name
+        return "Custom"
+
+    @staticmethod
+    def get_hunting_profile_names():
+        return list(UIManager.HUNTING_PROFILES.keys())
+
+    def get_current_hunting_profile(self):
+        settings_map = {
+            key: str(Settings().get_string("seninja." + key))
+            for key in UIManager.HUNTING_PROFILE_SETTINGS
+        }
+        return self._detect_hunting_profile(settings_map)
+
+    def apply_hunting_profile(self, profile_name):
+        if profile_name not in UIManager.HUNTING_PROFILES:
+            logger.log_error("SENinja [error]: unknown hunting profile '%s'" % str(profile_name))
+            return False
+
+        profile_settings = UIManager.HUNTING_PROFILES[profile_name]
+        for key, value in profile_settings.items():
+            Settings().set_string("seninja." + key, str(value))
+
+        # Ensure cached settings are refreshed for the current executor.
+        if self.executor is not None:
+            self.executor.bncache.settings = {}
+
+        logger.log_info("SENinja: applied hunting profile '%s'" % profile_name)
+        return True
+
+    def generate_session_setup_snippet(self):
+        if not self.symbolic_started() or self.executor is None or self.executor.state is None:
+            return None
+
+        state = self.executor.state
+        settings_map = {
+            key: str(self.executor.bncache.get_setting(key))
+            for key in UIManager.HUNTING_PROFILE_SETTINGS
+        }
+        profile_name = self._detect_hunting_profile(settings_map)
+
+        target_addr = None
+        avoid_addrs = []
+        if self.dfs_searcher is not None:
+            target_addr = self.dfs_searcher.target
+            avoid_addrs = sorted(set(self.dfs_searcher.avoid))
+
+        buffers = []
+        for buff, _, constraint in state.symbolic_buffers:
+            buffers.append(
+                {
+                    "name": buff.name,
+                    "size": buff.size // 8,
+                    "constraint": constraint,
+                }
+            )
+
+        constraint_dump = [str(c) for c in state.solver.get_path_constraint()]
+
+        lines = [
+            "# SENinja session setup snippet",
+            "# Paste in Binary Ninja Python console with SENinja running on the target function.",
+            f"# Profile match: {profile_name}",
+            f"# Captured IP: {hex(state.get_ip())}",
+            "",
+            "import borzacchiello_seninja as seninja",
+            "from binaryninja import Settings",
+            "from borzacchiello_seninja.globals import uimanager_registry",
+            "",
+            "uim = uimanager_registry.get_active()",
+            "assert uim is not None and uim.symbolic_started(), \"Start SENinja first\"",
+            "s = seninja.get_current_state()",
+            "assert s is not None, \"No active symbolic state\"",
+            "",
+            "# 1) Replay settings/profile",
+            f"profile_settings = {json.dumps(settings_map, indent=4)}",
+            "for k, v in profile_settings.items():",
+            "    Settings().set_string('seninja.' + k, str(v))",
+            "seninja.reload_settings()",
+            "",
+            "# 2) Restore execution focus",
+            f"uim.async_change_active_state_ip({state.get_ip()})",
+            "",
+            "# 3) Restore target/avoid addresses",
+        ]
+
+        if target_addr is None:
+            lines.append("# No target address configured in this session.")
+        else:
+            lines.append(f"uim.set_run_target({target_addr})")
+
+        if len(avoid_addrs) == 0:
+            lines.append("# No avoid addresses configured in this session.")
+        else:
+            lines.append(f"for _a in {json.dumps(avoid_addrs)}:")
+            lines.append("    uim.set_run_avoid(_a)")
+
+        lines.extend(
+            [
+                "",
+                "# 4) Recreate symbolic buffers and basic constraints",
+                "existing = {b[0].name for b in s.symbolic_buffers}",
+                f"buffers = {json.dumps(buffers, indent=4)}",
+                "for b in buffers:",
+                "    if b['name'] in existing:",
+                "        continue",
+                "    symb = seninja.mk_symb_buffer(s, b['name'], int(b['size']))",
+                "    if b['constraint'] == 'ASCII string':",
+                "        seninja.constraint_ascii_string(symb, s)",
+                "    elif b['constraint'] == 'Alphanumeric string':",
+                "        seninja.constraint_alphanumeric_string(symb, s)",
+                "",
+                "# 5) Captured path constraints summary (manual replay/reference)",
+                f"captured_constraints = {json.dumps(constraint_dump, indent=4)}",
+                "print('Captured constraints:', len(captured_constraints))",
+                "for idx, c in enumerate(captured_constraints[:20]):",
+                "    print(f'[{idx}] {c}')",
+                "if len(captured_constraints) > 20:",
+                "    print(f'... and {len(captured_constraints) - 20} more')",
+            ]
+        )
+
+        return "\n".join(lines)
+
+    @locked
+    def export_session_setup_snippet(self):
+        snippet = self.generate_session_setup_snippet()
+        if snippet is None:
+            logger.log_error("SENinja [error]: no active symbolic session")
+            return
+
+        copied = False
+        try:
+            from PySide6.QtCore import QMimeData
+            from PySide6.QtWidgets import QApplication
+
+            mime = QMimeData()
+            mime.setText(snippet)
+            QApplication.clipboard().setMimeData(mime)
+            copied = True
+        except Exception as e:
+            logger.log_warn("SENinja [warning]: unable to copy snippet to clipboard: %s" % str(e))
+
+        if copied:
+            logger.log_info("SENinja: session setup snippet copied to clipboard")
+        else:
+            logger.log_info("SENinja: session setup snippet follows")
+            logger.log_info(snippet)
