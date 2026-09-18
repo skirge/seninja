@@ -2,7 +2,6 @@ import threading
 import time
 import sys
 import json
-from binaryninja import Settings
 
 from binaryninja.interaction import get_choice_input
 from binaryninja import (
@@ -14,6 +13,7 @@ from binaryninjaui import UIContext
 from .seninja_widget import SENinjaWidgetType
 from .argv_form import GetArgvDialog
 from ..utility.bninja_util import get_address_after_merge
+from ..utility.binary_ninja_cache import get_seninja_setting, set_seninja_setting
 from ..utility.exceptions import SENinjaError
 from ..sym_executor import SymbolicExecutor
 from ..multipath import searcher
@@ -642,7 +642,7 @@ class UIManager(object):
 
     def get_current_hunting_profile(self):
         settings_map = {
-            key: str(Settings().get_string("seninja." + key))
+            key: get_seninja_setting(key)
             for key in UIManager.HUNTING_PROFILE_SETTINGS
         }
         return self._detect_hunting_profile(settings_map)
@@ -654,7 +654,7 @@ class UIManager(object):
 
         profile_settings = UIManager.HUNTING_PROFILES[profile_name]
         for key, value in profile_settings.items():
-            Settings().set_string("seninja." + key, str(value))
+            set_seninja_setting(key, value)
 
         # Ensure cached settings are refreshed for the current executor.
         if self.executor is not None:
@@ -699,7 +699,7 @@ class UIManager(object):
             f"# Captured IP: {hex(state.get_ip())}",
             "",
             "import borzacchiello_seninja as seninja",
-            "from binaryninja import Settings",
+            "from borzacchiello_seninja.utility.binary_ninja_cache import set_seninja_setting",
             "from borzacchiello_seninja.globals import uimanager_registry",
             "",
             "uim = uimanager_registry.get_active()",
@@ -710,7 +710,7 @@ class UIManager(object):
             "# 1) Replay settings/profile",
             f"profile_settings = {json.dumps(settings_map, indent=4)}",
             "for k, v in profile_settings.items():",
-            "    Settings().set_string('seninja.' + k, str(v))",
+            "    set_seninja_setting(k, v)",
             "seninja.reload_settings()",
             "",
             "# 2) Restore execution focus",

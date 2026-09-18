@@ -18,6 +18,7 @@ from .multipath.fringe import Fringe
 from .globals import logger
 
 HIGHLIGHTED_HISTORY_COLOR = enums.HighlightStandardColor.YellowHighlightColor
+LOOP_ITERATION_LIMIT = 5000
 
 class SymbolicExecutor(object):
     def __init__(self, view, addr, ui):
@@ -246,6 +247,7 @@ class SymbolicExecutor(object):
             self.put_in_deferred(self.state)
             self.state = None
 
+        self.ips = None
         ip = state.get_ip()
         llil_ip = state.llil_ip
 
@@ -387,11 +389,19 @@ class SymbolicExecutor(object):
                 else:
                     self.ips[self.ip] = 1
             else:
-                self.ips = { self.ip : 0 }
-            # Arbitrary number, hardcoded for now
-            if self.ips[self.ip] > 5000:
-                logger.log_error(f"Stuck in a loop @ {hex(self.ip)}")
-                self.ips[self.ip] = 0
+                self.ips = {self.ip: 1}
+            if self.ips[self.ip] > LOOP_ITERATION_LIMIT:
+                loop_location = self.ip
+                message = f"Unfinished loop at {hex(loop_location)}"
+                logger.log_error(message)
+                self.put_in_errored(self.state, message)
+                self.state = None
+                self.ips = None
+                self._wasjmp = False
+                if self.fringe.is_empty():
+                    return -1
+                self.select_from_deferred()
+                return self.ip
             self._wasjmp = False
 
         return self.ip

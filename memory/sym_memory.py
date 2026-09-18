@@ -290,7 +290,7 @@ class Memory(MemoryAbstract):
         if isinstance(page_index, int) or isinstance(page_index, BVV):
             pi = page_index if isinstance(page_index, int) else page_index.value
             if pi > self.pages[page_address].real_size:
-                logger.log_error(f"Writing past allocated buffer, index = {hex(pi)}, buffer real_size = {hex(self.pages[page_address].real_size)}")
+                logger.log_error(f"Writing past allocated buffer, index = {hex(pi)}, buffer real_size = {hex(self.pages[page_address].real_size)} @ {hex(self.state.get_ip())}")
                 raise exceptions.UnmappedWrite(self.state.get_ip())
         value = value.simplify()
         self.pages[page_address] = self.pages[page_address].store(
@@ -346,7 +346,7 @@ class Memory(MemoryAbstract):
                             self.state.executor.put_in_errored(
                                 self.state, "write unmapped"
                             )
-                            logger.log_error("Unmapped write address:%s" % page_address)
+                            logger.log_error("Unmapped write address:%s @ %s" % (page_address, hex(self.state.get_ip())))
                             raise exceptions.UnmappedWrite(self.state.get_ip())
                 self._store(page_address, page_index,
                             value.Extract(8*(i+1)-1, 8*i))
@@ -368,7 +368,7 @@ class Memory(MemoryAbstract):
                     self.state.executor.put_in_errored(
                         self.state, "write unmapped"
                     )
-                    logger.log_error("Unmapped write address:%s" % page_address)
+                    logger.log_error("Unmapped write address:%s @ %s" % (page_address, hex(self.state.get_ip())))
                     raise exceptions.UnmappedWrite(self.state.get_ip())
             if conditions:
                 check_unmapped = self.state.executor.bncache.get_setting(
@@ -388,7 +388,7 @@ class Memory(MemoryAbstract):
         if isinstance(page_index, int) or isinstance(page_index, BVV):
             pi = page_index if isinstance(page_index, int) else page_index.value
             if pi > self.pages[page_address].real_size:
-                logger.log_error(f"Reading past allocated buffer, index = {hex(pi)}, buffer real_size = {hex(self.pages[page_address].real_size)}")
+                logger.log_error(f"Reading past allocated buffer, index = {hex(pi)}, buffer real_size = {hex(self.pages[page_address].real_size)} @ {hex(self.state.get_ip())}")
                 raise exceptions.UnmappedRead(self.state.get_ip())
         return self.pages[page_address].load(page_index)
 

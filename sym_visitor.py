@@ -290,6 +290,9 @@ class SymbolicVisitor(BNILVisitor):
         div = left.UDiv(right)
         return div.Extract(expr.size * 8 - 1, 0)
 
+    def visit_LLIL_DIVS(self, expr, level):
+        return self.visit_LLIL_DIVS_DP(expr,level)
+    
     def visit_LLIL_DIVS_DP(self, expr,level):  # is it correct?
         left = self.visit(expr.left,level+1)
         right = self.visit(expr.right,level+1)
@@ -509,6 +512,15 @@ class SymbolicVisitor(BNILVisitor):
         
         return left.ByteSwap()
 
+    def visit_LLIL_TEST_BIT(self, expr, level):
+        left = self.visit(expr.left, level+1)
+        right = self.visit(expr.right, level+1)
+
+        assert right.size <= left.size, f"TEST_BIT size check: {right.size} > {left.size}"
+
+        return left.TestBit(
+            right.ZeroExt(left.size - right.size)
+        )
 
     def visit_LLIL_INTRINSIC(self, expr, level):
         logger.log_debug(f"LLIL_INTRINSIC:{expr.intrinsic.name} at {hex(expr.address)}")

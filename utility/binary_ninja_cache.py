@@ -1,7 +1,77 @@
+import json
+
 from binaryninja import Settings
 from .bninja_util import (
     get_function
 )
+
+BOOLEAN_SETTINGS = {
+    "memory.concretize_unconstrained",
+    "memory.use_heuristic_find_base",
+    "memory.check_unmapped",
+    "use_bn_jumptable_targets",
+    "check_division_by_zero",
+    "dont_use_special_handlers",
+    "save_unsat",
+    "single_llil_step",
+    "save_state_history",
+    "models.use_atox_slow_model",
+    "init_reg_mem_with_zero",
+}
+NUMBER_SETTINGS = {
+    "memory.limit_pages_limit",
+    "stack_size",
+    "exploration_timeout",
+    "models.max_size_symb_string",
+}
+
+
+def _migrate_legacy_setting(settings, name: str):
+    key = "seninja." + name
+    try:
+        value = json.loads(settings.get_json(key))
+    except (TypeError, ValueError):
+        return
+
+    if not isinstance(value, str):
+        return
+
+    if name in BOOLEAN_SETTINGS:
+        normalized = value.lower()
+        if normalized in {"true", "false"}:
+            settings.set_bool(key, normalized == "true")
+    elif name in NUMBER_SETTINGS:
+        try:
+            settings.set_integer(key, int(value))
+        except ValueError:
+            return
+
+
+def migrate_legacy_settings():
+    settings = Settings()
+    for name in BOOLEAN_SETTINGS | NUMBER_SETTINGS:
+        _migrate_legacy_setting(settings, name)
+
+
+def get_seninja_setting(name: str):
+    settings = Settings()
+    key = "seninja." + name
+    _migrate_legacy_setting(settings, name)
+    if name in BOOLEAN_SETTINGS:
+        return "true" if settings.get_bool(key) else "false"
+    if name in NUMBER_SETTINGS:
+        return str(settings.get_integer(key))
+    return settings.get_string(key)
+
+
+def set_seninja_setting(name: str, value):
+    settings = Settings()
+    key = "seninja." + name
+    if name in BOOLEAN_SETTINGS:
+        return settings.set_bool(key, str(value).lower() == "true")
+    if name in NUMBER_SETTINGS:
+        return settings.set_integer(key, int(value))
+    return settings.set_string(key, str(value))
 
 
 class BNCache(object):
@@ -103,6 +173,6 @@ class BNCache(object):
         if name in self.settings:
             return self.settings[name]
 
-        val = Settings().get_string("seninja." + name)
+        val = get_seninja_setting(name)
         self.settings[name] = val
         return val

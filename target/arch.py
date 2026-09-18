@@ -143,10 +143,11 @@ class BnArchAdapter(Arch):
         return list(calling_convention.int_arg_regs)
 
     def save_result_value(self, state, calling_convention, value):
-        reg_names = list(calling_convention.int_return_regs)
-        if not reg_names:
-            return
-        reg = reg_names[0]
+        #reg_names = list(calling_convention.int_return_reg)
+        #if not reg_names:
+        #    return
+        #reg = reg_names[0]
+        reg = calling_convention.int_return_reg
         setattr(state.regs, reg, value)
 
     def get_flag_cond_lambda(self, cond: str):

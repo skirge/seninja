@@ -155,7 +155,7 @@ class BVExpr(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"EQ size mismatch: {self.size} != {other.size}"
         return BoolExpr(self.z3obj == other.z3obj)
 
     def __ne__(self, other):
@@ -163,7 +163,7 @@ class BVExpr(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"NE size mismatch: {self.size} != {other.size}"
         return BoolExpr(self.z3obj != other.z3obj)
 
     def __lt__(self, other):
@@ -172,7 +172,7 @@ class BVExpr(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"LT size mismatch: {self.size} != {other.size}"
         return BoolExpr(self.z3obj < other.z3obj)
 
     def __le__(self, other):
@@ -181,7 +181,7 @@ class BVExpr(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"LE size mismatch: {self.size} != {other.size}"
         return BoolExpr(self.z3obj <= other.z3obj)
 
     def __gt__(self, other):
@@ -190,7 +190,7 @@ class BVExpr(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"GT size mismatch: {self.size} != {other.size}"
         return BoolExpr(self.z3obj > other.z3obj)
 
     def __ge__(self, other):
@@ -199,7 +199,7 @@ class BVExpr(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"GE size mismatch: {self.size} != {other.size}"
         return BoolExpr(self.z3obj >= other.z3obj)
 
     def __invert__(self):
@@ -213,7 +213,7 @@ class BVExpr(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"UDiv size mismatch: {self.size} != {other.size}"
         return BVExpr(self.size, z3.UDiv(self.z3obj, other.z3obj), self.interval.UDiv(other.interval))
 
     def SDiv(self, other):
@@ -224,7 +224,7 @@ class BVExpr(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"URem size mismatch: {self.size} != {other.size}"
         return BVExpr(self.size, z3.URem(self.z3obj, other.z3obj), self.interval.URem(other.interval))
 
     def SRem(self, other):
@@ -232,7 +232,7 @@ class BVExpr(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"SRem size mismatch: {self.size} != {other.size}"
         return BVExpr(self.size, z3.SRem(self.z3obj, other.z3obj), self.interval.SRem(other.interval))
 
     def LShL(self, other):
@@ -247,7 +247,7 @@ class BVExpr(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"LShR size mismatch: {self.size} != {other.size}"
         new_interval = self.interval.LShR(other.interval)
         if new_interval.low == new_interval.high:
             # concrete path
@@ -262,7 +262,7 @@ class BVExpr(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"ULT size mismatch: {self.size} != {other.size}"
         return BoolExpr(z3.ULT(self.z3obj, other.z3obj))
 
     def ULE(self, other):
@@ -270,7 +270,7 @@ class BVExpr(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"ULE size mismatch: {self.size} != {other.size}"
         return BoolExpr(z3.ULE(self.z3obj, other.z3obj))
 
     def UGT(self, other):
@@ -278,7 +278,7 @@ class BVExpr(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"UGT size mismatch: {self.size} != {other.size}"
         return BoolExpr(z3.UGT(self.z3obj, other.z3obj))
 
     def UGE(self, other):
@@ -286,7 +286,7 @@ class BVExpr(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"UGE size mismatch: {self.size} != {other.size}"
         return BoolExpr(z3.UGE(self.z3obj, other.z3obj))
 
     def SLT(self, other):
@@ -306,7 +306,7 @@ class BVExpr(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"RotateLeft size mismatch: {self.size} != {other.size}"
         return BVExpr(self.size, z3.RotateLeft(self.z3obj, other.z3obj), self.interval.RotateLeft(other.interval))
 
     def RotateRight(self, other):
@@ -314,7 +314,7 @@ class BVExpr(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"RotateRight size mismatch: {self.size} != {other.size}"
         return BVExpr(self.size, z3.RotateRight(self.z3obj, other.z3obj), self.interval.RotateRight(other.interval))
 
     def Concat(self, *others: BV):
@@ -370,6 +370,10 @@ class BVExpr(BV):
         #print(f"BVS ByteSwap: result = 0x{result.value:x}")
         return result
 
+    def TestBit(self, n: int):
+        assert n < self.size, f"TEST_BIT index out of range: {n} >= {self.size}"
+        new_value = self.LShR(n).Extract(0, 0).ZeroExt(self.size - 1)
+        return BVExpr(self.size, new_value.z3obj, new_value.interval)
 
 
 class BVS(BVExpr):
@@ -495,7 +499,7 @@ class BVV(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"Mod size mismatch: {self.size} != {other.size}"
         if isinstance(other, BVV):
             signed_left = (self.value - 2**self.size) \
                 if self.value & self._signMask else self.value
@@ -509,7 +513,7 @@ class BVV(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"XOR size mismatch: {self.size} != {other.size}"
         if isinstance(other, BVV):
             return BVV((self.value ^ other.value) & self._mask, self.size)
         return BVExpr(self.size, self.value ^ other.z3obj, self.interval ^ other.interval)
@@ -519,7 +523,7 @@ class BVV(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"AND size mismatch: {self.size} != {other.size}"
         if isinstance(other, BVV):
             return BVV((self.value & other.value) & self._mask, self.size)
         return BVExpr(self.size, self.z3obj & other.z3obj, self.interval & other.interval)
@@ -529,7 +533,7 @@ class BVV(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"OR size mismatch: {self.size} != {other.size}"
         if isinstance(other, BVV):
             return BVV((self.value | other.value) & self._mask, self.size)
         return BVExpr(self.size, self.z3obj | other.z3obj, self.interval | other.interval)
@@ -540,7 +544,7 @@ class BVV(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"LSHIFT size mismatch: {self.size} != {other.size}"
         if isinstance(other, BVV):
             return BVV((self.value << other.value) & self._mask, self.size)
         return BVExpr(self.size, self.z3obj << other.z3obj, self.interval << other.interval)
@@ -551,7 +555,7 @@ class BVV(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"RSHIFT size mismatch: {self.size} != {other.size}"
         if isinstance(other, BVV):
             tmp = self._signMask >> other.value
             new = ((self.value >> other.value) ^ tmp) - tmp
@@ -563,7 +567,7 @@ class BVV(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"== size mismatch: {self.size} != {other.size}"
         if isinstance(other, BVV):
             return BoolV(self.value == other.value)
         return BoolExpr(self.z3obj == other.z3obj)
@@ -573,7 +577,7 @@ class BVV(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"!= size mismatch: {self.size} != {other.size}"
         if isinstance(other, BVV):
             return BoolV(self.value != other.value)
         return BoolExpr(self.z3obj != other.z3obj)
@@ -584,7 +588,7 @@ class BVV(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"< size mismatch: {self.size} != {other.size}"
         if isinstance(other, BVV):
             signed_left = (self.value - 2**self.size) \
                 if self.value & self._signMask else self.value
@@ -599,7 +603,7 @@ class BVV(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"<= size mismatch: {self.size} != {other.size}"
         if isinstance(other, BVV):
             signed_left = (self.value - 2**self.size) \
                 if self.value & self._signMask else self.value
@@ -614,7 +618,7 @@ class BVV(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"> size mismatch: {self.size} != {other.size}"
         if isinstance(other, BVV):
             signed_left = (self.value - 2**self.size) \
                 if self.value & self._signMask else self.value
@@ -629,7 +633,7 @@ class BVV(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f">= size mismatch: {self.size} != {other.size}"
         if isinstance(other, BVV):
             signed_left = (self.value - 2**self.size) \
                 if self.value & self._signMask else self.value
@@ -649,7 +653,7 @@ class BVV(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"UDiv size mismatch: {self.size} != {other.size}"
         if isinstance(other, BVV):
             return BVV((self.value // other.value) & self._mask, self.size)
         return BVExpr(self.size, z3.UDiv(self.z3obj, other.z3obj), self.interval.UDiv(other.interval))
@@ -662,7 +666,7 @@ class BVV(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"URem size mismatch: {self.size} != {other.size}"
         if isinstance(other, BVV):
             return BVV((self.value % other.value) & self._mask, self.size)
         return BVExpr(self.size, z3.URem(self.z3obj, other.z3obj), self.interval.URem(other.interval))
@@ -672,7 +676,7 @@ class BVV(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"SRem size mismatch: {self.size} != {other.size}"
         if isinstance(other, BVV):
             signed_left = (self.value - 2**self.size) \
                 if self.value & self._signMask else self.value
@@ -699,7 +703,7 @@ class BVV(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"LShR size mismatch: {self.size} != {other.size}"
         if isinstance(other, BVV):
             return BVV((self.value >> other.value) & self._mask, self.size)
         return BVExpr(self.size, z3.LShR(self.z3obj, other.z3obj), self.interval.LShR(other.interval))
@@ -712,7 +716,7 @@ class BVV(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"ULT size mismatch: {self.size} != {other.size}"
         if isinstance(other, BVV):
             return BoolV(self.value < other.value)
         return BoolExpr(z3.ULT(self.z3obj, other.z3obj))
@@ -722,7 +726,7 @@ class BVV(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"ULE size mismatch: {self.size} != {other.size}"
         if isinstance(other, BVV):
             return BoolV(self.value <= other.value)
         return BoolExpr(z3.ULE(self.z3obj, other.z3obj))
@@ -732,7 +736,7 @@ class BVV(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"UGT size mismatch: {self.size} != {other.size}"
         if isinstance(other, BVV):
             return BoolV(self.value > other.value)
         return BoolExpr(z3.UGT(self.z3obj, other.z3obj))
@@ -742,7 +746,7 @@ class BVV(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"UGE size mismatch: {self.size} != {other.size}"
         if isinstance(other, BVV):
             return BoolV(self.value >= other.value)
         return BoolExpr(z3.UGE(self.z3obj, other.z3obj))
@@ -764,7 +768,7 @@ class BVV(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"RotateLeft size mismatch: {self.size} != {other.size}"
         if isinstance(other, BVV):
             other_norm = other.value % self.size
             new = (((self.value << other_norm) & self._mask) |
@@ -777,7 +781,7 @@ class BVV(BV):
             other = BVV(other, self.size)
         else:
             assert isinstance(other, BV)
-            assert self.size == other.size
+            assert self.size == other.size, f"RotateRight size mismatch: {self.size} != {other.size}"
         if isinstance(other, BVV):
             other_norm = other.value % self.size
             new = (((self.value >> other_norm) & self._mask) |
@@ -843,3 +847,8 @@ class BVV(BV):
 
         #print(f"BVV ByteSwap: result = 0x{result.value:x}")
         return result
+
+    def TestBit(self, n: int):
+        assert n < self.size, f"TEST_BIT index out of range: {n} >= {self.size}"
+        new_value = self.LShR(n).Extract(0, 0).value
+        return BVV(new_value, self.size)

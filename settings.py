@@ -165,3 +165,7 @@ Settings().register_setting("seninja.init_reg_mem_with_zero", """
         "description" : "If true, memory and registers are initialized with zero. Otherwise, with symbols."
     }
 """)
+
+from .utility.binary_ninja_cache import migrate_legacy_settings
+
+migrate_legacy_settings()
