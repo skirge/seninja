@@ -518,7 +518,15 @@ class Memory(MemoryAbstract):
         return full_addr
 
     def copy(self, state):
-        new_memory = Memory(state, self.page_size, self.bits)
+        # Default mappings would immediately be replaced by the shared pages.
+        new_memory = object.__new__(Memory)
+        new_memory.state = state
+        new_memory.bits = self.bits
+        new_memory.page_size = self.page_size
+        new_memory.index_bits = self.index_bits
+        new_memory.symb_init = self.symb_init
+        new_memory.load_hooks = list(self.load_hooks)
+        new_memory.store_hooks = list(self.store_hooks)
         new_pages = dict()
         for page_addr in self.pages:
             new_pages[page_addr] = self.pages[page_addr].copy()

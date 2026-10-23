@@ -67,7 +67,11 @@ class Regs(object):
                 self.__class__.__name__, k))
 
     def copy(self, state):
-        new_regs = Regs(state)
+        # Register layout is already resolved; only runtime values need copying.
+        new_regs = object.__new__(Regs)
+        new_regs.state = state
+        new_regs.bits = self.bits
+        new_regs._regs = dict(self._regs)
         new_regs._mem = self._mem.copy(state)
         new_regs.flags = deepcopy(self.flags)
         new_regs._tmp_regs = deepcopy(self._tmp_regs)

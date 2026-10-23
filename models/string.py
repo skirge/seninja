@@ -3,6 +3,7 @@ from ..utility.expr_wrap_util import symbolic
 from ..expr import BVV, BVS, BoolV, And, ITE
 from ..utility.models_util import get_arg_k
 from ..utility.exceptions import ModelError
+from .libc import _printf_common
 
 
 def memcmp_handler(state: State, view):
@@ -235,3 +236,44 @@ def strstr_handler(state: State, view):
         haystack_b = state.mem.load(haystack + i, 1)
 
     return haystack + i
+
+
+def sprintf_handler(state: State, view):
+    pointer_size = state.arch.bits() // 8
+    dst = get_arg_k(state, 1, pointer_size, view)
+    format_str_p = get_arg_k(state, 2, pointer_size, view)
+
+    if symbolic(dst):
+        if state.solver.symbolic(dst):
+            raise ModelError("sprintf", "symbolic dst not supported")
+        dst = state.solver.evaluate(dst)
+
+    data, length = _printf_common(state, format_str_p, 3, view)
+    if data:
+        state.mem.store_list(dst, data)
+    state.mem.store(dst + len(data), BVV(0, 8))
+    return length
+
+def snprintf_handler(state: State, view):
+    pointer_size = state.arch.bits() // 8
+    dst = get_arg_k(state, 1, pointer_size, view)
+    n = get_arg_k(state, 2, pointer_size, view)
+    format_str_p = get_arg_k(state, 3, pointer_size, view)
+
+    if symbolic(n):
+        if state.solver.symbolic(n):
+            raise ModelError("snprintf", "symbolic n not supported")
+        n = state.solver.evaluate(n)
+
+    if n.value and symbolic(dst):
+        if state.solver.symbolic(dst):
+            raise ModelError("snprintf", "symbolic dst not supported")
+        dst = state.solver.evaluate(dst)
+
+    data, length = _printf_common(state, format_str_p, 4, view)
+    if n.value:
+        data = data[:n.value - 1]
+        if data:
+            state.mem.store_list(dst, data)
+        state.mem.store(dst + len(data), BVV(0, 8))
+    return length

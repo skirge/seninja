@@ -3,6 +3,8 @@ from . import os_linux_tests
 from . import os_windows_tests
 from . import memory_tests
 from . import expr_tests
+from . import clone_tests
+from . import string_tests
 
 
 def handle_test(module, test):
@@ -23,6 +25,8 @@ def handle_module(module_name, module):
 
 
 def run():
+    handle_module("string tests", string_tests)
+    handle_module("clone tests", clone_tests)
     handle_module("memory tests", memory_tests)
     handle_module("file tests", file_tests)
     handle_module("os linux tests", os_linux_tests)

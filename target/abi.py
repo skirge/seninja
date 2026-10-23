@@ -14,7 +14,7 @@ class CallConvAdapter(object):
     def return_reg_names(self):
         if self.calling_convention is None:
             return []
-        return list(self.calling_convention.int_return_regs)
+        return [self.calling_convention.int_return_reg]
 
     def get_arg(self, state, k, size_bytes):
         arg_regs = self.arg_reg_names()

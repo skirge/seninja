@@ -98,7 +98,13 @@ def _printf_common(state: State, format_str_p, param_idx_start, view):
 
     b = state.mem.load(format_str_p, 1)
     format_str = ""
-    while not symbolic(b) and b.value != 0:
+    while True:
+        if symbolic(b):
+            if state.solver.symbolic(b):
+                raise ModelError("_printf_common", "symbolic format string not supported")
+            b = state.solver.evaluate(b)
+        if b.value == 0:
+            break
         format_str += chr(b.value)
         format_str_p += 1
         b = state.mem.load(format_str_p, 1)
@@ -111,13 +117,15 @@ def _printf_common(state: State, format_str_p, param_idx_start, view):
     res = list()
     last_idx = 0
     param_idx = param_idx_start
-    params = re.finditer("%([0-9]*s|d|u|x|X|c)", format_str)  # TODO generalize
+    params = re.finditer("%(%|[0-9]*s|d|u|x|X|c)", format_str)  # TODO generalize
     for param in params:
         index = param.start()
         match = param.group()
 
         val = list()
-        if match[-1] == "s":
+        if match == "%%":
+            val = [BVV(ord("%"), 8)]
+        elif match[-1] == "s":
             # string
             param_p = get_arg_k(state, param_idx, state.arch.bits() // 8, view)
             max_symb_str = int(state.executor.bncache.get_setting(
@@ -140,23 +148,27 @@ def _printf_common(state: State, format_str_p, param_idx_start, view):
                 val = _intbv_to_strbv16(int_val)
             else:
                 if match == "%d" or match == "%u":
-                    val = str_to_bv_list(str(int_val.value))
+                    number = int_val.value
+                    if match == "%d" and number & (1 << 31):
+                        number -= 1 << 32
+                    val = str_to_bv_list(str(number))
                 else:
-                    val = str_to_bv_list(hex(int_val.value)[2:])
+                    val = str_to_bv_list(format(int_val.value, match[-1]))
 
         elif match == "%c":
             c = get_arg_k(state, param_idx, 1, view)
 
             val = [c]
 
-        param_idx += 1
+        if match != "%%":
+            param_idx += 1
 
         format_substr = format_str[last_idx:index]
         last_idx = index + len(match)
         res.extend(str_to_bv_list(format_substr))
         res.extend(val)
 
-    format_substr = format_str[last_idx + len(match):]
+    format_substr = format_str[last_idx:]
     res.extend(str_to_bv_list(format_substr))
 
     return res, BVV(len(res), 32)
@@ -593,4 +605,3 @@ def streamBuffRelease_handler(state: State, view):
 
 
 # ***************************************
-

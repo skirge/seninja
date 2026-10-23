@@ -134,7 +134,7 @@ class UIManager(object):
         self.running       = False
         self.stop          = False
 
-        self.highlighted_state_history = list()
+        self.highlighted_state_history = set()
 
         self._target_tag_type = None
         self._avoid_tag_type = None
@@ -147,7 +147,7 @@ class UIManager(object):
 
     def update_history_highlight(self, ip):
         if ip != 0:
-            self.highlighted_state_history.append(ip)
+            self.highlighted_state_history.add(ip)
 
     def reset_state_history_highlight(self):
         if len(self.highlighted_state_history) > 0:
@@ -156,7 +156,7 @@ class UIManager(object):
                 func = self.executor.bncache.get_function(insn)
                 if func is not None:
                     self.color_block(func, insn, UIManager.NO_COLOR)
-            self.highlighted_state_history = list()
+            self.highlighted_state_history.clear()
 
     def _initialize_ui(self):
         if not self.symbolic_started():

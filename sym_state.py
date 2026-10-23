@@ -75,8 +75,18 @@ class State(object):
     def copy(self, solver_copy_fast=False):
         new_os = self.os.copy()
         new_target = self.target.clone_with(os_model=new_os)
-        new_state = State(self.executor, target=new_target,
-                          page_size=self.page_size)
+        # Fork without allocating default memory, registers, and a solver.
+        new_state = object.__new__(State)
+        new_state.page_size = self.page_size
+        new_state.target = new_target
+        new_state.arch = new_target.arch
+        new_state.os = new_target.os
+        new_state.abi = new_target.abi
+        new_state.syscall_abi = new_target.syscall_abi
+        new_state.layout = new_target.layout
+        new_state.executor = self.executor
+        new_state._ipreg = self._ipreg
+        new_state._bits = self._bits
         new_state.mem = self.mem.copy(new_state)
         new_state.regs = self.regs.copy(new_state)
         new_state.solver = self.solver.copy(new_state, solver_copy_fast)

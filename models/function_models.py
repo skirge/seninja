@@ -28,6 +28,8 @@ library_functions = {
     'free':           models_libc.free_handler,
     'stack_chk_fail': models_libc.stack_chk_fail_handler,
     'printf':           models_libc.printf_handler,
+    'sprintf':          models_string.sprintf_handler,
+    'snprintf':         models_string.snprintf_handler,
     '__printf_chk':     models_libc.printf_chk_handler,
     'vfprintf_chk':     models_libc.vfprintf_chk_handler,
     'scanf':            models_libc.scanf_handler,
