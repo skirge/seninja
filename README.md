@@ -60,6 +60,33 @@ the code will check the satisfiablity of `eax == 3` given the path constraint of
 
 Consult the [wiki](https://github.com/borzacchiello/seninja/wiki) to have more info about the commands.
 
+### Binary Ninja MCP Tools
+
+On Binary Ninja builds that provide the native `binaryninja.mcp` API, SENinja
+registers `seninja_*` tools with the Binary Ninja MCP server. The tools cover
+session lifecycle, concrete register and memory setup, opt-in symbolic buffers,
+bounded stepping and DFS/BFS exploration, state selection and merging, solver
+models, coverage, and resource health.
+
+The MCP interface is concrete-first. `seninja_start` concretizes otherwise
+uninitialized registers and flags by default, while `seninja_run` requires hard
+step, time, retained-state, constraint, and process-RSS budgets. `seninja_health` reports state
+and constraint growth before a run becomes unmanageable. Symbolic buffers are an
+explicit choice and are capped at 1024 bytes per buffer.
+
+A typical probe is:
+
+1. Call `seninja_health`, then `seninja_start` at an analyzed instruction.
+2. Set exact arguments with `seninja_set_register` and allocate a concrete input
+   with `seninja_create_buffer`, binding its address to the argument register.
+3. Use `seninja_run` with a small budget and a specific stopping condition.
+4. Inspect `seninja_states`, registers, memory, and `seninja_coverage`.
+5. Introduce only the smallest symbolic field needed by the hypothesis, then
+   concretize and replay any solver-produced candidate.
+
+The `bn-seninja` Codex skill contains the security-assessment, bug-hunting,
+coverage, and reverse-engineering playbook for these tools.
+
 ### Settings
 
 SENinja gives to the user the possibility to configure many parts of the symbolic engine (e.g. dimension of pages, symbolic memory access strategy, etc.). 

@@ -3,6 +3,7 @@ import os
 
 from binaryninjaui import Sidebar
 from binaryninja import PluginCommand
+from binaryninja import log_warn
 from .utility.expr_wrap_util import split_bv_in_list
 from .utility.bninja_util import get_address_after_merge
 from .utility.string_util import (
@@ -71,3 +72,15 @@ PluginCommand.register_for_address(
     "Set the avoid address",
     lambda bv, addr: uimanager_registry.get_or_create(bv.file.session_id).set_run_avoid(addr) if bv.file else None
 )
+
+
+try:
+    import binaryninja.mcp  # noqa: F401 -- Probe for the optional native plugin API.
+except ModuleNotFoundError as exc:
+    if exc.name != "binaryninja.mcp":
+        raise
+    log_warn("SENinja MCP tools require a Binary Ninja build with binaryninja.mcp.")
+else:
+    from .mcp_tools import register_tools
+
+    _mcp_tools = register_tools()
