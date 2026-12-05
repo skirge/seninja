@@ -289,7 +289,7 @@ class Memory(MemoryAbstract):
         assert value.size == 8, f"_store: value size must be 8, got {value.size}"
         if isinstance(page_index, int) or isinstance(page_index, BVV):
             pi = page_index if isinstance(page_index, int) else page_index.value
-            if pi > self.pages[page_address].real_size:
+            if pi >= self.pages[page_address].real_size:
                 logger.log_error(f"Writing past allocated buffer, index = {hex(pi)}, buffer real_size = {hex(self.pages[page_address].real_size)} @ {hex(self.state.get_ip())}")
                 raise exceptions.UnmappedWrite(self.state.get_ip())
         value = value.simplify()
@@ -387,7 +387,7 @@ class Memory(MemoryAbstract):
         assert page_address in self.pages, f"_load: page 0x{page_address:x} not mapped"
         if isinstance(page_index, int) or isinstance(page_index, BVV):
             pi = page_index if isinstance(page_index, int) else page_index.value
-            if pi > self.pages[page_address].real_size:
+            if pi >= self.pages[page_address].real_size:
                 logger.log_error(f"Reading past allocated buffer, index = {hex(pi)}, buffer real_size = {hex(self.pages[page_address].real_size)} @ {hex(self.state.get_ip())}")
                 raise exceptions.UnmappedRead(self.state.get_ip())
         return self.pages[page_address].load(page_index)

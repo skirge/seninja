@@ -162,6 +162,11 @@ class FakeExecutor:
         self.arch = FakeArch()
         self.fringe = FakeFringe()
         self.state = FakeState(self, address)
+        self._last_error = None
+
+    @property
+    def last_error(self):
+        return self._last_error
 
     def execute_one(self):
         self.state.regs.rip = bvv(self.state.get_ip() + 1, 64)
@@ -361,6 +366,24 @@ class McpToolsTest(unittest.TestCase):
         self.assertEqual(health["max_path_constraints"], 3)
         self.assertIn("state_limit", health["warnings"])
         self.assertIn("constraint_limit", health["warnings"])
+
+    def test_states_reports_last_executor_error(self):
+        self.invoke("start", address=0x1000, concretize_uninitialized=True)
+        executor = self.manager_registry.get_or_create(7).executor
+        error = RuntimeError("unmapped write at 0x401000")
+        error.pc = 0x401000
+        executor._last_error = error
+
+        states = self.invoke("states", max_items=128)
+
+        self.assertEqual(
+            states["last_error"],
+            {
+                "type": "RuntimeError",
+                "message": "unmapped write at 0x401000",
+                "address": "0x401000",
+            },
+        )
 
     def test_direct_run_stops_when_engine_switches_state(self):
         self.invoke("start", address=0x1000, concretize_uninitialized=True)

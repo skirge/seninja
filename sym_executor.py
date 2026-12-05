@@ -190,6 +190,11 @@ class SymbolicExecutor(object):
     def __repr__(self):
         return self.__str__()
 
+    @property
+    def last_error(self):
+        """Return the SENinja error raised by the most recent execution step."""
+        return self._last_error
+
     def put_in_deferred(self, state):
         self.fringe.add_deferred(state)
 

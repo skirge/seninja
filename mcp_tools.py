@@ -128,6 +128,19 @@ def _state_counts(executor) -> dict:
     }
 
 
+def _last_error(executor) -> dict | None:
+    error = executor.last_error
+    if error is None:
+        return None
+    result = {
+        "type": type(error).__name__,
+        "message": str(error),
+    }
+    if hasattr(error, "pc"):
+        result["address"] = hex(error.pc)
+    return result
+
+
 def _retained_states(executor):
     seen = set()
     if executor.state is not None:
@@ -823,6 +836,7 @@ def register_tools():
                 "deferred_truncated": len(deferred) > max_items,
                 "errored": messages(executor.fringe.errored),
                 "exploitable": messages(executor.fringe.exploitable),
+                "last_error": _last_error(executor),
                 "counts": _state_counts(executor),
             }
 
